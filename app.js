@@ -34,7 +34,20 @@ const clean = (v) => { // 가져온 파일도 이 모양만 받습니다
   return o;
 };
 try { my = clean(JSON.parse(localStorage.getItem(LS))); } catch {}
-const keep = () => { learned.clear(); try { localStorage.setItem(LS, JSON.stringify(my)); } catch { say('이 브라우저에는 기록을 저장할 수 없어요. 내보내기로 보관해 주세요.'); } };
+const keep = () => { learned.clear(); try { localStorage.setItem(LS, JSON.stringify(my)); } catch { say('이 브라우저에는 기록을 저장할 수 없어요. 재고 나면 바로 파일로 저장해 주세요.'); } flag(); };
+// 파일로 저장한 뒤 바뀐 것이 있는지. 사파리는 7일 동안 열지 않은 사이트의 기록을 지울 수 있어 파일이 원본 노릇을 합니다
+let saved = null; try { saved = JSON.parse(localStorage.getItem(LS + '-saved')); } catch {}
+const print = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return h + '.' + s.length; };
+const some = () => Object.values(my).some((v) => Object.keys(v).length), due = () => some() && saved?.mark !== print(JSON.stringify(my));
+function flag() { const d = due(); $('menu').classList.toggle('due', d); $('menu').setAttribute('aria-label', d ? '기록과 자료. 파일로 저장하지 않은 기록이 있어요' : '기록과 자료'); $('kept').textContent = !some() ? '아직 기록이 없어요. 전에 저장해 둔 파일이 있으면 되살릴 수 있어요.' : !saved ? '아직 파일로 저장한 적이 없어요.' : `마지막 저장 ${md(dateOf(saved.at))} ${hm(secOf(saved.at))}${d ? '. 그 뒤에 바뀐 기록이 있어요.' : '. 모두 저장돼 있어요.'}`; }
+const mark = (text) => { saved = { at: Math.round(now()), mark: print(text) }; try { localStorage.setItem(LS + '-saved', JSON.stringify(saved)); } catch {} flag(); acts(); };
+async function backup() { // 휴대폰은 공유 화면(아이폰의 "파일에 저장"), 나머지는 내려받기
+  const text = JSON.stringify(my), name = `신호기록-${dateOf(now())}`, tell = (t) => { say(t); $('done2').textContent = t; };
+  const f = [['.json', 'application/json'], ['.txt', 'text/plain']].map(([x, type]) => new File([text], name + x, { type })).find((f) => { try { return navigator.canShare?.({ files: [f] }); } catch { return false; } });
+  if (f && matchMedia('(pointer:coarse)').matches) try { await navigator.share({ files: [f] }); mark(text); return tell(`내보냈어요. "파일" 앱에 ${f.name}이 있는지 한 번 확인해 주세요.`); } catch (e) { if (e.name === 'AbortError') return tell('저장을 취소했어요. 기록은 아직 이 브라우저에만 있어요.'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  mark(text); tell(`다운로드 폴더에 ${name}.json으로 저장했어요.`);
+}
 
 // ---------- 횡단보도와 신호 ----------
 const cross = WALKS.cross.map(([id, name, la, lo]) => ({ id, name, p: [la, lo] }));
@@ -173,6 +186,7 @@ function button(t, f) { const b = document.createElement('button'); b.textConten
 function acts() {
   const w = byId.get(sel); $('meter').hidden = !meter; $('acts').hidden = !!meter; const list = [];
   if (w) {
+    if (due() && Object.values(my.taps).some((x) => x.walk === w.id)) list.push(button('파일로 저장', backup));
     if (keyOf(w) && !my.bad[w.id]) list.push(button('방금 초록 켜짐: 맞는지 확인', () => compare(w)));
     list.push(button('신호 재기', () => { meter = { walk: w.id, id: 't-' + Math.round(now()), taps: [], cut: [] }; say(''); acts(); step(); }));
     if (my.bad[w.id]) list.push(button('다시 예측 보기', () => { delete my.bad[w.id]; keep(); acts(); tick(); }));
@@ -217,6 +231,7 @@ function stop() {
   if (!l) { delete my.taps[m.id]; keep(); tick(); return say(m.taps.filter((x) => x[1]).length < 2 ? '초록 → 빨강 → 초록까지 재야 계산할 수 있어요. 이번 기록은 저장하지 않았어요.' : '누른 간격이 맞지 않아 계산하지 못했어요. 이번 기록은 저장하지 않았어요. 다시 재 주세요.'); }
   const was = rivals(m.id).filter(([j]) => lesson(j)?.exact).sort((a, b) => lastOf(b[1]) - lastOf(a[1]))[0], o = was && lesson(was[0]), d = o && l.exact && o.cycle === l.cycle && o.greens.length === l.greens.length ? mod(l.greens[0][0] - o.greens[0][0] + l.cycle / 2, l.cycle) - l.cycle / 2 : null;
   const swap = !was ? '' : d === null ? ' 앞서 잰 값 대신 이 값을 써요.' : Math.abs(d) < .5 ? ' 앞서 잰 값과 같아요.' : ` 앞서 잰 값보다 ${Math.abs(d).toFixed(1)}초 ${d > 0 ? '늦어요' : '빨라요'}. 이제 이 값을 써요.`;
+  navigator.storage?.persist?.().catch(() => {}); acts(); // 브라우저에 기록을 함부로 지우지 말라고 부탁합니다. 들어준다는 보장은 없습니다
   const hit = match(w, m.taps, l), cur = keyOf(w);
   if (hit.includes(cur)) { my.ok[w.id] = Math.round(now()); delete my.bad[w.id]; keep(); acts(); say('저장했어요. 서울시 기록과도 맞아 현장 확인으로 표시했어요.'); }
   else if (hit.length === 1) {
@@ -230,7 +245,7 @@ $('done').onclick = stop;
 // ---------- 기록 화면 ----------
 function sheet() {
   const all = Object.entries(my.taps).sort((a, b) => b[1].taps[0][0] - a[1].taps[0][0]);
-  $('sum').textContent = `현장 확인 ${Object.keys(my.ok).length}곳, 직접 잰 기록 ${all.length}개, 추가한 신호 ${Object.keys(my.pins).length}곳, 맞지 않음 ${Object.keys(my.bad).length}곳`;
+  flag(); $('done2').textContent = ''; $('sum').textContent = `현장 확인 ${Object.keys(my.ok).length}곳, 직접 잰 기록 ${all.length}개, 추가한 신호 ${Object.keys(my.pins).length}곳, 맞지 않음 ${Object.keys(my.bad).length}곳`;
   const line = (t, f) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = t; li.append(s, button('지우기', () => { f(); keep(); assemble(); chips(); sheet(); redraw(); acts(); })); return li; };
   $('spots').replaceChildren(...Object.entries(my.places).map(([k, x]) => line(x[0], () => delete my.places[k])));
   $('checks').replaceChildren(...Object.entries(my.checks).flatMap(([k, v]) => v.map((x) => [k, x])).sort((a, b) => b[1][0] - a[1][0]).slice(0, 30).map(([k, [at, d]]) => line(`${byId.get(k)?.name || '횡단보도'} · ${md(dateOf(at))} ${hm(secOf(at))} · ${Math.abs(d) < .5 ? '차이 없음' : `${Math.abs(d)}초 ${d > 0 ? '늦음' : '빠름'}`}`, () => { my.checks[k] = my.checks[k].filter((x) => x[0] !== at); if (!my.checks[k].length) { delete my.checks[k]; delete my.ok[k]; delete my.bad[k]; } })));
@@ -239,8 +254,12 @@ function sheet() {
 const linked = WALKS.walks.filter((w) => w[3]).length;
 $('data').textContent = `횡단보도 ${WALKS.walks.length}곳 가운데 ${linked}곳이 서울시 기록과 연결돼 있고, 나머지는 직접 재야 합니다. 쓴 기록: ${md(PLANS.days[0][0])}부터 ${md(PLANS.days.at(-1)[0])}까지 ${KIND.map((n, i) => `${n} ${PLANS.days.filter((d) => kindOf(d[0]) === i).length}일`).join(', ')}.`;
 $('menu').onclick = () => { sheet(); $('sheet').showModal(); }; $('close').onclick = () => $('sheet').close();
-$('out').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(my)], { type: 'application/json' })); a.download = `신호기록-${dateOf(now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-$('in').onchange = async (e) => { try { const v = clean(JSON.parse(await e.target.files[0].text())); for (const c in EMPTY) Object.assign(my[c], v[c]); keep(); assemble(); chips(); redraw(); sheet(); } catch { $('sum').textContent = '기록 파일을 읽지 못했어요.'; } e.target.value = ''; };
+$('out').onclick = backup;
+$('in').onchange = async (e) => { try { const v = clean(JSON.parse(await e.target.files[0].text())), was = some(), n = Object.keys(v.taps).filter((k) => !my.taps[k]).length;
+  for (const k in { ...my.ok, ...my.bad }) { delete v.ok[k]; delete v.bad[k]; } // 겹치면 지금 이 기기의 기록이 우선입니다. 예전 파일이 새 기록을 덮어쓰지 않게
+  for (const k in my.checks) v.checks[k] = [...new Map([...(v.checks[k] || []), ...my.checks[k]].map((x) => [x[0], x])).values()].sort((a, b) => a[0] - b[0]).slice(-20);
+  for (const c in EMPTY) my[c] = c === 'checks' ? { ...my[c], ...v[c] } : { ...v[c], ...my[c] };
+  keep(); if (!was && some()) mark(JSON.stringify(my)); assemble(); chips(); redraw(); sheet(); acts(); $('done2').textContent = n ? `직접 잰 기록 ${n}개를 되살렸어요.` : '파일을 읽었어요. 새로 넣을 잰 기록은 없었어요.'; } catch { $('done2').textContent = '기록 파일을 읽지 못했어요. 신호기록 파일이 맞는지 확인해 주세요.'; } e.target.value = ''; };
 
 // ---------- 장소 바로가기와 찾기 ----------
 function visit(p, z = 18) { setFollow(false); map.setView(p, z); const f = walks.map((w) => [meters(w.p, p) + (read(w, now()) ? 0 : 30), w.id]).filter((x) => x[0] < 150).sort((a, b) => a[0] - b[0])[0]; if (f) pick(f[1], true); }

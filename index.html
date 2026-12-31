@@ -33,8 +33,9 @@
 </section>
 <dialog id="sheet"><button id="close" class="round" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <h2>내 기록</h2><p id="sum"></p><h3>직접 잰 신호</h3><ul id="mine"></ul><h3>현장에서 비교한 기록</h3><ul id="checks"></ul><h3>저장한 장소</h3><ul id="spots"></ul>
-  <div class="row"><button id="out">기록 내보내기</button><label class="file">기록 가져오기<input type="file" id="in" accept=".json"></label></div>
-  <p class="soft">기록은 이 기기의 브라우저에만 저장됩니다. 아이폰은 7일 동안 열지 않으면 지워질 수 있으니 홈 화면에 추가해 쓰거나 내보내 두세요.</p>
+  <h3>파일로 보관</h3><p id="kept"></p>
+  <div class="row"><button id="out">파일로 저장</button><label class="file">파일에서 되살리기<input type="file" id="in" accept=".json,.txt,application/json,text/plain"></label></div><p id="done2" role="status"></p>
+  <p class="soft">기록은 이 브라우저에만 있고 다른 곳으로 보내지 않습니다. 사파리는 7일 동안 이 사이트를 열지 않으면 기록을 지울 수 있으니, 재고 나면 파일로 저장해 두세요. 아이폰에서는 공유 화면에서 "파일에 저장"을 고르면 됩니다. 파일 하나에 그때까지의 기록이 모두 들어 있어 가장 최근 것만 있으면 됩니다. 홈 화면에 추가한 앱은 사파리와 기록을 따로 보관하므로 파일로 옮겨야 합니다.</p>
   <h2>걷는 빠르기</h2>
   <div class="row"><label class="pick"><input type="radio" name="pace" value="1">보통 (1초에 1m)</label><label class="pick"><input type="radio" name="pace" value="0.7">천천히 (1초에 0.7m)</label></div>
   <p class="soft">횡단보도 길이는 서울시 도형에서 잰 값입니다. 건너는 시간은 어림이므로 여유를 두세요.</p>
