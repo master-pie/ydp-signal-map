@@ -21,10 +21,15 @@
 
 컴퓨터에서 보기: `python3 -m http.server 8123` 실행 후 `http://localhost:8123`
 
+교차로와 횡단보도 위치를 새로 받으려면 아래 출처의 원본 세 개를 내려받아 `tools/places.py`를 먼저 실행하세요. 사용법은 파일 맨 위에 있습니다.
+
 ## 출처
 
-- 신호 기록(10382), 교차로 MAP 정보(10144): 서울특별시 T-Data, CC BY
-- 횡단보도 위치: 서울 열린데이터광장(OA-22906, OA-15554)
-- 교차로 목록과 횡단보도 좌표는 위 공공자료를 [GreenWave](https://github.com/devrudals/GreenWave)와 [walk-signal](https://github.com/Gitaek-sub/walk-signal)이 정리해 둔 파일에서 뽑았습니다.
-- 구 경계: [seoul-maps](https://github.com/southkorea/seoul-maps)
+- 신호 기록: 서울특별시 T-Data [10382](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10382), CC BY
+- 교차로 이름과 위치: 서울특별시 T-Data [10144](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10144), CC BY
+- 횡단보도 위치: 서울 열린데이터광장 [OA-22906](https://data.seoul.go.kr/dataList/OA-22906/F/1/datasetView.do), 이용허락범위 제한 없음
+- 횡단보도 방향: 서울 열린데이터광장 [OA-15554](https://data.seoul.go.kr/dataList/OA-15554/F/1/datasetView.do), 이용허락범위 제한 없음. 도형의 긴 쪽 방향을 계산했습니다.
+- 영등포구 안의 자료를 고를 때만 쓴 구 경계: [seoul-maps](https://github.com/southkorea/seoul-maps)
 - 배경 지도: © OpenStreetMap 기여자. 지도 라이브러리: Leaflet(BSD-2-Clause, `vendor/leaflet-LICENSE`)
+
+위 자료를 영등포구만 골라 줄이고, 신호 주기와 횡단보도 연결은 계산해서 만들었습니다.
