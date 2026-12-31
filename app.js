@@ -191,13 +191,14 @@ function step() {
 function put() { if (meter.taps.length) my.taps[meter.id] = { walk: meter.walk, taps: [...meter.taps] }; else delete my.taps[meter.id]; keep(); step(); tick(); }
 $('tg').onclick = () => { meter.taps.push([Math.round(now()), 1]); put(); }; $('tr').onclick = () => { meter.taps.push([Math.round(now()), 0]); put(); }; $('undo').onclick = () => { meter.taps.pop(); put(); };
 function match(w, taps, m) { // 잰 값과 똑같이 도는 신호가 근처 서울시 기록에 하나만 있으면 찾아 줍니다
-  const G = taps.filter((x) => x[1]).map((x) => x[0]), ids = cross.filter((c) => meters(c.p, w.p) < 150).map((c) => c.id), hit = [];
+  const G = taps.filter((x) => x[1]).map((x) => x[0]), ids = cross.map((c) => [meters(c.p, w.p), c.id]).filter((x) => x[0] < 150).sort((a, b) => a[0] - b[0]).map((x) => x[1]), hit = []; // 가까운 교차로부터
   for (const id of ids) for (const k of new Set((plans[id] || []).flat().flatMap((p) => Object.keys(p.sig)))) {
     const key = id + ' ' + k, r = record(key, G[0]); if (!r || Math.abs(r.cycle - m.cycle) > 2 && Math.abs(r.cycle - m.cycle * 2) > 2 && Math.abs(r.cycle * 2 - m.cycle) > 2) continue;
     if (G.every((ms) => Math.abs(gapTo(key, ms) ?? 99) <= 2.5) && m.greens.every(([, len]) => { const x = record(key, G[0] + 3000); return x?.on && Math.abs(x.len - len) <= 4; })) hit.push(key);
   }
-  // 마주 보는 횡단보도처럼 하루 종일 똑같이 도는 신호끼리는 어느 쪽이든 같으므로 하나로 봅니다
-  const twin = (a, b) => { const day = Math.floor((now() + KST) / 864e5) * 864e5 - KST; for (let t = 0; t < DAY; t += 97) { const x = record(a, day + t * 1000), y = record(b, day + t * 1000); if (x && y && (x.on !== y.on ? Math.min(x.left, y.left) > 2 && !(x.on && x.len - x.left < 2) && !(y.on && y.len - y.left < 2) : Math.abs(x.left - y.left) > 2.5)) return false; } return true; };
+  // 마주 보는 횡단보도나 바로 옆 연동 신호처럼 하루 중 95% 넘게 똑같이 도는 신호끼리는 하나로 보고 가까운 쪽을 고릅니다.
+  // 근처 신호 쌍을 모두 재 보면 다른 시간이 5% 아래이거나 10% 위로 뚜렷이 갈립니다
+  const twin = (a, b) => { const day = Math.floor((now() + KST) / 864e5) * 864e5 - KST; let n = 0, off = 0; for (let t = 0; t < DAY; t += 97) { const x = record(a, day + t * 1000), y = record(b, day + t * 1000); if (!x || !y) continue; n++; if (x.on !== y.on ? Math.min(x.left, y.left) > 2 && !(x.on && x.len - x.left < 2) && !(y.on && y.len - y.left < 2) : Math.abs(x.left - y.left) > 2.5) off++; } return n > 100 && off / n <= .05; };
   const cur = keyOf(w); if (hit.includes(cur)) return [cur];
   return hit.length > 1 && hit.every((k) => twin(hit[0], k)) ? [hit[0]] : hit;
 }
