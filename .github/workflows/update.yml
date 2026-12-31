@@ -1,0 +1,39 @@
+name: 신호 자료 갱신
+on:
+  schedule: # UTC. 한국 시각 오전 9시 23분과 오후 9시 23분
+    - cron: '23 0 * * *'
+    - cron: '23 12 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml', 'tools/update.mjs']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 새 날짜 받아 시간표 다시 만들기
+        run: node tools/update.mjs
+        env:
+          COMMIT_FILE: ${{ runner.temp }}/message.txt
+      - name: 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/message.txt" ] || { echo "새 자료 없음"; exit 0; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A data
+          git commit -F "$RUNNER_TEMP/message.txt"
+          git push
+          # 이 작업이 올린 커밋으로는 사이트가 새로 만들어지지 않을 수 있어 직접 요청합니다
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
