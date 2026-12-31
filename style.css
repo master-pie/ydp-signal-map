@@ -1,0 +1,33 @@
+:root{--go:#0b8f4d;--stop:#d3222a;--no:#68655d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#111;color:#fff;overflow:hidden;position:relative}
+#map{background:#dcd8ce;font:inherit}
+.leaflet-control-attribution{font-size:11px}
+button,.file{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border:1px solid #4a4a4a;border-radius:8px;background:#262626;color:#fff;cursor:pointer}
+button:focus-visible,.file:focus-within{outline:3px solid #6fb1ff;outline-offset:2px}button:disabled{opacity:.4}
+.round{position:absolute;z-index:1000;width:48px;height:48px;padding:0;display:grid;place-items:center;background:#111;border-color:#111;box-shadow:0 1px 5px #0006}
+#me{right:12px;top:calc(12px + env(safe-area-inset-top))}#menu{right:12px;top:calc(70px + env(safe-area-inset-top))}#me[aria-pressed=true]{background:#1766d1;border-color:#1766d1}
+#add{position:absolute;z-index:1000;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;box-shadow:0 1px 5px #0006}
+#panel{padding:12px 16px calc(12px + env(safe-area-inset-bottom));max-height:62vh;overflow-y:auto}
+#panel p{margin:6px 0;color:#cbc9c3;font-size:15px}
+#near{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 10px;scrollbar-width:none}#near:empty{display:none}
+#near button{flex:none;display:flex;gap:8px;align-items:center;padding:6px 12px 6px 8px;font-weight:500;font-size:15px}#near button[aria-pressed=true]{border-color:#fff}
+.sig{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;align-items:center}
+.lamps{background:#000;border:2px solid #3b3b3b;border-radius:10px;padding:6px;display:grid;gap:6px}
+.lamps svg{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#1d1d1d;fill:#383838}.lamps .r.on{background:#2b0708;fill:#ff3b41}.lamps .g.on{background:#04240f;fill:#1fe07a}
+h1{font-size:17px;line-height:1.35;margin:0;font-weight:600}h2{font-size:19px;margin:22px 0 6px}
+#num{display:inline-block;font-size:76px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}#num.small{font-size:26px;letter-spacing:0;line-height:1.4}
+#state{display:inline-block;margin-left:10px;font-size:17px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.tap button{min-height:72px;font-size:18px;border:0}.tap .g{background:var(--go)}.tap .r{background:var(--stop)}
+#panel #warn{color:#ffd400}
+.pill{display:grid;place-items:center;min-width:42px;height:28px;padding:0 6px;border-radius:7px;border:2px solid #fff;color:#fff;font:700 16px/1 inherit;font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.go{background:var(--go)}.stop{background:var(--stop)}.no{background:var(--no);font-size:14px}.un{border-style:dashed}
+.leaflet-marker-icon.box{display:grid;place-items:center;background:none;border:0}.leaflet-marker-icon.sel .pill{outline:3px solid #111}
+.here{border-radius:50%;background:#1766d1;border:3px solid #fff;box-shadow:0 0 0 2px #1766d155}
+dialog{width:min(560px,100vw);max-width:none;height:100%;max-height:none;margin:0 0 0 auto;border:0;padding:16px 16px 40px;background:#161616;color:#fff;overflow-y:auto}dialog::backdrop{background:#0008}
+dialog .round{position:sticky;top:0;margin-left:auto;background:#262626}dialog h2:first-of-type{margin-top:-40px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #333}#mine li span{flex:1}.key .pill{flex:none;width:52px}
+.soft{color:#a9a69f;font-size:15px}.file{display:inline-block;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+@media(min-width:900px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 400px}#panel{max-height:none;padding-top:20px}#me,#menu{right:412px}#add{left:calc(50% - 200px)}#num{font-size:104px}#near{flex-wrap:wrap}}
