@@ -24,7 +24,7 @@ const LS = 'ydp-signal', EMPTY = { taps: {}, ok: {}, bad: {}, links: {}, pins: {
 let my = structuredClone(EMPTY), pinned = null;
 const clean = (v) => { // 가져온 파일도 이 모양만 받습니다
   const o = structuredClone(EMPTY), num = Number.isFinite, id = (k) => /^[\w.,-]{3,60}$/.test(k);
-  for (const [k, x] of Object.entries(v?.taps || {})) if (id(k) && id(x?.walk || '') && Array.isArray(x.taps)) { const t = x.taps.filter((q) => Array.isArray(q) && num(q[0]) && (q[1] === 0 || q[1] === 1)).map((q) => [q[0], q[1]]); if (t.length) o.taps[k] = { walk: x.walk, taps: t }; }
+  for (const [k, x] of Object.entries(v?.taps || {})) if (id(k) && id(x?.walk || '') && Array.isArray(x.taps)) { const t = x.taps.filter((q) => Array.isArray(q) && num(q[0]) && (q[1] === 0 || q[1] === 1)).map((q) => [q[0], q[1]]); const cut = (Array.isArray(x.cut) ? x.cut : []).filter((q) => Array.isArray(q) && num(q[0]) && (q[1] === 0 || q[1] === 1)).map((q) => [q[0], q[1]]); if (t.length) o.taps[k] = { walk: x.walk, taps: t, ...(cut.length ? { cut } : {}) }; }
   for (const c of ['ok', 'bad']) for (const [k, x] of Object.entries(v?.[c] || {})) if (id(k) && num(x)) o[c][k] = x;
   for (const [k, x] of Object.entries(v?.links || {})) if (id(k) && /^\d+ [NESW][NEWST]$/.test(x)) o.links[k] = x;
   for (const [k, x] of Object.entries(v?.pins || {})) if (id(k) && num(x?.[0]) && num(x?.[1])) o.pins[k] = [x[0], x[1]];
@@ -59,22 +59,32 @@ function held(w, k, m, kind, t0, t) { // 잰 때의 신호 계획이 지금도 �
   if (!m.exact) return null; const q = `${k} ${m.cycle} ${Math.round(t0)} ${kind} ${Math.floor(t / 60)}`;
   if (!vouched.has(q)) { if (vouched.size > 5000) vouched.clear(); vouched.set(q, Signal.vouch(near(w, kind), m.cycle, t0, t)); } return vouched.get(q);
 }
+const lastOf = (x) => x.taps.at(-1)[0];
+function lesson(k) { // 잰 기록 하나에서 주기와 초록 시각. 주기가 애매하면 이웃과, 같은 때 잰 다른 기록의 주기를 참고합니다
+  if (learned.has(k)) return learned.get(k); const x = my.taps[k], w = byId.get(x.walk), at = lastOf(x), kind = kindOf(dateOf(at)), hint = [];
+  if (w) for (const p of near(w, kind)) { const c = Signal.planAt(p, secOf(at))?.cycle; if (c) hint.push(c); if (hint.length === 3) break; }
+  for (const [j, y] of rivals(k)) { const c = Signal.learn(y.taps, hint, y.cut); if (c?.exact) hint.push(c.cycle); }
+  const m = Signal.learn(x.taps, hint, x.cut); learned.set(k, m); return m;
+}
+const rivals = (k) => { const x = my.taps[k]; return Object.entries(my.taps).filter(([j, y]) => j !== k && y.walk === x.walk && kindOf(dateOf(lastOf(y))) === kindOf(dateOf(lastOf(x))) && Math.abs(secOf(lastOf(y)) - secOf(lastOf(x))) <= 3600); }; // 같은 신호를 비슷한 시각에 잰 다른 기록
+const replaced = (k) => rivals(k).some(([j, y]) => lastOf(y) > lastOf(my.taps[k]) && lesson(j)); // 나중에 다시 쟀으면 예전 것은 쓰지 않습니다
 function mineAt(w, ms) { // 직접 잰 값: 이웃 교차로가 그대로면 앞뒤 4시간, 알 수 없으면 1시간. 같은 요일 구분에서만
   const t = secOf(ms), kind = kindOf(dateOf(ms)); let best;
   for (const [k, x] of Object.entries(my.taps)) {
-    if (x.walk !== w.id) continue; const last = x.taps.at(-1)[0], gap = Math.abs(t - secOf(last)), far = Math.min(gap, DAY - gap) / 60;
+    if (x.walk !== w.id) continue; const last = lastOf(x), far = Math.abs(t - secOf(last)) / 60;
     if (far > FAR || kindOf(dateOf(last)) !== kind) continue;
-    if (!learned.has(k)) learned.set(k, Signal.learn(x.taps)); const m = learned.get(k); if (!m) continue;
+    const m = lesson(k); if (!m || replaced(k)) continue;
     const today = dateOf(last) === dateOf(ms); if (!today && !m.exact) continue;
-    const kept = gap / 60 === far ? held(w, k, m, kind, secOf(last), t) : null; if (kept === false || (far > 60 && !kept)) continue;
-    if (!m.exact && Math.abs(ms - last) / 1000 / m.cycle * .7 > 10) continue; // 오차가 10초를 넘을 만큼 지났으면 쓰지 않습니다
+    const kept = held(w, k, m, kind, secOf(last), t); if (kept === false || (far > 60 && !kept)) continue;
+    if (!m.exact && Math.abs(ms - last) / 1000 / m.cycle * 3 / m.laps > 10) continue; // 주기가 어긋난 채로 두면 한 바퀴마다 오차가 쌓입니다. 10초를 넘기 전에 숨깁니다
     if (!best || last > best.last) best = { ...m, last, today, kept, far };
   }
   return best && { ...Signal.at(best.cycle, best.greens, t), ...best, kind: 'mine', sure: best.sure && best.today && (best.kept || best.far <= 10) }; // 비교할 이웃이 없으면 10분 뒤부터 점선
 }
 function read(w, ms) {
-  const m = mineAt(w, ms); if (m) return m; const k = keyOf(w); if (!k || my.bad[w.id]) return null;
-  const r = record(k, ms); return r && { ...r, kind: 'seoul', sure: !!(my.ok[w.id] || my.links[w.id]) };
+  const m = mineAt(w, ms), k = keyOf(w), r = k && !my.bad[w.id] && record(k, ms);
+  if (m && !(r && my.ok[w.id] >= m.last)) return m; // 잰 뒤에 서울시 기록과 같다고 확인했으면 여러 날로 만든 기록이 더 정확합니다
+  return r ? { ...r, kind: 'seoul', sure: !!(my.ok[w.id] || my.links[w.id]) } : null;
 }
 
 // ---------- 표시 ----------
@@ -121,7 +131,7 @@ function board(ms) {
     : r ? `직접 잰 값 · ${r.today ? '오늘' : md(dateOf(r.last))} ${hm(secOf(r.last))} · 주기 ${Math.round(r.cycle)}초${r.today ? (r.sure ? '' : ' · 초록을 한 번 더 재면 확인됩니다') : ' · 다른 날 잰 값이라 확인 필요'}${r.kept ? ' · 근처 교차로들이 잰 때와 똑같이 돌고 있어요' : r.far > 10 ? ' · 근처에 비교할 교차로 기록이 없어 틀릴 수 있어요' : ''}`
     : my.bad[w.id] ? '현장에서 눌러 보니 예측과 달라 숫자를 숨겼어요. 신호를 재면 맞는 기록을 찾아 드려요.'
     : keyOf(w) ? (PLANS.plans[keyOf(w).split(' ')[0]]?.[kind]?.length ? `이 시간대 기록이 부족해요.${soon(w, ms)} 직접 잴 수도 있어요.` : `${KIND[kind]} 기록이 아직 없어요. 직접 잴 수 있어요.`)
-    : Object.values(my.taps).some((x) => x.walk === w.id) ? '잰 때와 시간대나 신호 계획이 달라졌어요. 지금 한 번 더 재면 이 시간대에도 숫자가 나와요.' : '서울시 기록이 없는 신호예요. 버튼을 눌러 직접 재 주세요.');
+    : Object.keys(my.taps).some((k) => my.taps[k].walk === w.id && lesson(k)) ? '잰 때와 시간대나 신호 계획이 달라졌어요. 지금 한 번 더 재면 이 시간대에도 숫자가 나와요.' : '서울시 기록이 없는 신호예요. 버튼을 눌러 직접 재 주세요.');
 }
 const soonAt = { k: '', v: '' }; // 1분에 한 번만 다시 찾습니다
 const soon = (w, ms) => { const k = keyOf(w) + Math.floor(ms / 60e3); if (soonAt.k !== k) { const n = nextTime(w, ms); soonAt.k = k; soonAt.v = n ? ` 오늘은 ${n}부터 다시 나와요.` : ''; } return soonAt.v; };
@@ -164,7 +174,7 @@ function acts() {
   const w = byId.get(sel); $('meter').hidden = !meter; $('acts').hidden = !!meter; const list = [];
   if (w) {
     if (keyOf(w) && !my.bad[w.id]) list.push(button('방금 초록 켜짐: 맞는지 확인', () => compare(w)));
-    list.push(button('신호 재기', () => { meter = { walk: w.id, id: 't-' + Math.round(now()), taps: [] }; say(''); acts(); step(); }));
+    list.push(button('신호 재기', () => { meter = { walk: w.id, id: 't-' + Math.round(now()), taps: [], cut: [] }; say(''); acts(); step(); }));
     if (my.bad[w.id]) list.push(button('다시 예측 보기', () => { delete my.bad[w.id]; keep(); acts(); tick(); }));
     if (!Object.values(my.places).some((x) => meters([x[1], x[2]], w.p) < 60)) list.push(button('장소 저장', () => { const n = prompt('장소 이름을 적어 주세요. 이 기기에만 저장됩니다.', w.name.split(' ')[0]); if (!n?.trim()) return; my.places['p-' + Math.round(now())] = [n.trim().slice(0, 20), ...w.p]; keep(); chips(); acts(); }));
     list.push(button('이름 바꾸기', () => { const n = prompt('이 횡단보도를 뭐라고 부를까요? 비우면 원래 이름으로 돌아갑니다.', w.name); if (n === null) return; if (n.trim()) my.names[w.id] = n.trim().slice(0, 50); else delete my.names[w.id]; keep(); assemble(); redraw(); nearby(); }));
@@ -185,11 +195,11 @@ function compare(w) {
 }
 function step() {
   const t = meter.taps, g = t.filter((x) => x[1]).length, last = t.at(-1);
-  $('step').textContent = !t.length ? '초록불이 켜지는 순간 "초록 켜짐"을 누르세요.' : g < 2 ? (last[1] ? '이제 빨간불로 바뀌는 순간 누르세요. 깜빡이는 동안은 아직 초록입니다.' : '다시 초록불이 켜지는 순간 누르세요.') : g < 3 ? '숫자가 나오기 시작했어요. 초록이 한 번 더 켜질 때까지 계속 누르면 확인됩니다.' : '충분히 쟀어요. "마치기"를 누르세요.';
+  $('step').textContent = !t.length ? '초록불이 켜지는 순간 "초록 켜짐"을 누르세요.' : g < 2 ? (last[1] ? '이제 빨간불로 바뀌는 순간 누르세요. 깜빡이는 동안은 아직 초록입니다.' : '다시 초록불이 켜지는 순간 누르세요.') : my.taps[meter.id] && !lesson(meter.id) ? '중간에 초록을 놓친 것 같아요. 빨강과 다음 초록을 한 번씩 더 누르면 계산할 수 있어요.' : g < 3 ? '숫자가 나오기 시작했어요. 초록이 한 번 더 켜질 때까지 계속 누르면 확인됩니다.' : '충분히 쟀어요. "마치기"를 누르세요.';
   $('tg').disabled = last?.[1] === 1; $('tr').disabled = !last || last[1] === 0; $('undo').disabled = !last;
 }
-function put() { if (meter.taps.length) my.taps[meter.id] = { walk: meter.walk, taps: [...meter.taps] }; else delete my.taps[meter.id]; keep(); step(); tick(); }
-$('tg').onclick = () => { meter.taps.push([Math.round(now()), 1]); put(); }; $('tr').onclick = () => { meter.taps.push([Math.round(now()), 0]); put(); }; $('undo').onclick = () => { meter.taps.pop(); put(); };
+function put() { if (meter.taps.length) my.taps[meter.id] = { walk: meter.walk, taps: [...meter.taps], ...(meter.cut.length ? { cut: [...meter.cut] } : {}) }; else delete my.taps[meter.id]; keep(); step(); tick(); }
+$('tg').onclick = () => { meter.taps.push([Math.round(now()), 1]); put(); }; $('tr').onclick = () => { meter.taps.push([Math.round(now()), 0]); put(); }; $('undo').onclick = () => { meter.cut.push(meter.taps.pop()); put(); };
 function match(w, taps, m) { // 잰 값과 똑같이 도는 신호가 근처 서울시 기록에 하나만 있으면 찾아 줍니다
   const G = taps.filter((x) => x[1]).map((x) => x[0]), ids = cross.map((c) => [meters(c.p, w.p), c.id]).filter((x) => x[0] < 150).sort((a, b) => a[0] - b[0]).map((x) => x[1]), hit = []; // 가까운 교차로부터
   for (const id of ids) for (const k of new Set((plans[id] || []).flat().flatMap((p) => Object.keys(p.sig)))) {
@@ -203,14 +213,16 @@ function match(w, taps, m) { // 잰 값과 똑같이 도는 신호가 근처 서
   return hit.length > 1 && hit.every((k) => twin(hit[0], k)) ? [hit[0]] : hit;
 }
 function stop() {
-  const m = meter; meter = null; acts(); if (!m?.taps.length) return; const w = byId.get(m.walk), l = Signal.learn(m.taps);
-  if (!l) { delete my.taps[m.id]; keep(); tick(); return say('초록 → 빨강 → 초록까지 재야 계산할 수 있어요. 이번 기록은 저장하지 않았어요.'); }
+  const m = meter; meter = null; acts(); if (!m?.taps.length) return; const w = byId.get(m.walk), l = lesson(m.id);
+  if (!l) { delete my.taps[m.id]; keep(); tick(); return say(m.taps.filter((x) => x[1]).length < 2 ? '초록 → 빨강 → 초록까지 재야 계산할 수 있어요. 이번 기록은 저장하지 않았어요.' : '누른 간격이 맞지 않아 계산하지 못했어요. 이번 기록은 저장하지 않았어요. 다시 재 주세요.'); }
+  const was = rivals(m.id).filter(([j]) => lesson(j)?.exact).sort((a, b) => lastOf(b[1]) - lastOf(a[1]))[0], o = was && lesson(was[0]), d = o && l.exact && o.cycle === l.cycle && o.greens.length === l.greens.length ? mod(l.greens[0][0] - o.greens[0][0] + l.cycle / 2, l.cycle) - l.cycle / 2 : null;
+  const swap = !was ? '' : d === null ? ' 앞서 잰 값 대신 이 값을 써요.' : Math.abs(d) < .5 ? ' 앞서 잰 값과 같아요.' : ` 앞서 잰 값보다 ${Math.abs(d).toFixed(1)}초 ${d > 0 ? '늦어요' : '빨라요'}. 이제 이 값을 써요.`;
   const hit = match(w, m.taps, l), cur = keyOf(w);
   if (hit.includes(cur)) { my.ok[w.id] = Math.round(now()); delete my.bad[w.id]; keep(); acts(); say('저장했어요. 서울시 기록과도 맞아 현장 확인으로 표시했어요.'); }
   else if (hit.length === 1) {
     say('저장했어요. 근처 서울시 기록 중에 똑같이 도는 신호가 있어요. 연결하면 다른 시간에도 숫자가 나와요.');
-    $('acts').prepend(button('이 신호와 연결하기', () => { my.links[w.id] = hit[0]; delete my.bad[w.id]; keep(); acts(); tick(); say('연결했어요.'); }));
-  } else { const u = until(w, now()); say(`저장했어요. ${u ? `오늘 ${u}까지 숫자가 나와요.` : ''}${mineAt(w, now())?.kept ? ' 근처 교차로의 신호가 바뀌면 자동으로 멈춰요.' : ''}`); }
+    $('acts').prepend(button('이 신호와 연결하기', () => { my.links[w.id] = hit[0]; my.ok[w.id] = Math.round(now()); delete my.bad[w.id]; keep(); acts(); tick(); say('연결했어요.'); }));
+  } else { const u = until(w, now()); say(!l.exact ? `주기가 ${Math.round(l.cycle)}초로 나왔는데, 서울시 신호는 5초 단위라 2초쯤 어긋나게 눌린 것 같아요. 잠깐만 보여 드리니 한 번 더 재 주세요.` : `저장했어요.${swap} ${u ? `오늘 ${u}까지 숫자가 나와요.` : ''}${mineAt(w, now())?.kept ? ' 근처 교차로의 신호가 바뀌면 자동으로 멈춰요.' : ''}`); }
   tick();
 }
 $('done').onclick = stop;
@@ -222,7 +234,7 @@ function sheet() {
   const line = (t, f) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = t; li.append(s, button('지우기', () => { f(); keep(); assemble(); chips(); sheet(); redraw(); acts(); })); return li; };
   $('spots').replaceChildren(...Object.entries(my.places).map(([k, x]) => line(x[0], () => delete my.places[k])));
   $('checks').replaceChildren(...Object.entries(my.checks).flatMap(([k, v]) => v.map((x) => [k, x])).sort((a, b) => b[1][0] - a[1][0]).slice(0, 30).map(([k, [at, d]]) => line(`${byId.get(k)?.name || '횡단보도'} · ${md(dateOf(at))} ${hm(secOf(at))} · ${Math.abs(d) < .5 ? '차이 없음' : `${Math.abs(d)}초 ${d > 0 ? '늦음' : '빠름'}`}`, () => { my.checks[k] = my.checks[k].filter((x) => x[0] !== at); if (!my.checks[k].length) { delete my.checks[k]; delete my.ok[k]; delete my.bad[k]; } })));
-  $('mine').replaceChildren(...all.map(([k, x]) => { const li = document.createElement('li'), s = document.createElement('span'), m = Signal.learn(x.taps), t = x.taps[0][0]; s.textContent = `${byId.get(x.walk)?.name || '횡단보도'} · ${md(dateOf(t))} ${hm(secOf(t))}${m ? ` · 주기 ${Math.round(m.cycle)}초, 초록 ${m.greens.map((g) => Math.round(g[1])).join('·')}초` : ''}`; li.append(s, button('지우기', () => { delete my.taps[k]; keep(); sheet(); tick(); })); return li; }));
+  $('mine').replaceChildren(...all.map(([k, x]) => { const li = document.createElement('li'), s = document.createElement('span'), m = lesson(k), t = x.taps[0][0]; s.textContent = `${byId.get(x.walk)?.name || '횡단보도'} · ${md(dateOf(t))} ${hm(secOf(t))}${m ? ` · 주기 ${Math.round(m.cycle)}초, 초록 ${m.greens.map((g) => Math.round(g[1])).join('·')}초${replaced(k) ? ' · 다시 재서 안 씀' : ''}` : ' · 다 재지 않아 쓰지 않음'}`; li.append(s, button('지우기', () => { delete my.taps[k]; keep(); sheet(); tick(); })); return li; }));
 }
 const linked = WALKS.walks.filter((w) => w[3]).length;
 $('data').textContent = `횡단보도 ${WALKS.walks.length}곳 가운데 ${linked}곳이 서울시 기록과 연결돼 있고, 나머지는 직접 재야 합니다. 쓴 기록: ${md(PLANS.days[0][0])}부터 ${md(PLANS.days.at(-1)[0])}까지 ${KIND.map((n, i) => `${n} ${PLANS.days.filter((d) => kindOf(d[0]) === i).length}일`).join(', ')}.`;
