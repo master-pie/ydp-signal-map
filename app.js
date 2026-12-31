@@ -118,7 +118,7 @@ function board(ms) {
   const need = w.len && Math.ceil(w.len / pace), late = r?.on && need > r.left; $('need').classList.toggle('late', !!late); set('need', !need ? '' : `길이 ${w.len}m, 건너는 데 약 ${need}초${late ? '. 지금 건너기에는 짧아요' : ''}`);
   const kind = kindOf(dateOf(ms));
   set('src', r?.kind === 'seoul' ? `서울시 기록으로 계산 · 주기 ${r.cycle}초 · ${my.links[w.id] ? '직접 연결함' : my.ok[w.id] ? '현장 확인함 ' + md(dateOf(my.ok[w.id])) + several(w.id) : '현장 확인 전'}${r.far > 30 ? ` · 기록이 ${Math.round(r.far)}분 떨어져 있어 덜 정확할 수 있음` : ''}`
-    : r ? `직접 잰 값 · ${r.today ? '오늘' : md(dateOf(r.last))} ${hm(secOf(r.last))} · 주기 ${Math.round(r.cycle)}초${r.today ? (r.sure ? '' : ' · 초록을 한 번 더 재면 확인됩니다') : ' · 다른 날 잰 값이라 확인 필요'}${r.kept ? ' · 근처 교차로 두 곳의 신호가 잰 때와 똑같이 돌고 있어요' : r.far > 10 ? ' · 근처에 비교할 교차로 기록이 없어 틀릴 수 있어요' : ''}`
+    : r ? `직접 잰 값 · ${r.today ? '오늘' : md(dateOf(r.last))} ${hm(secOf(r.last))} · 주기 ${Math.round(r.cycle)}초${r.today ? (r.sure ? '' : ' · 초록을 한 번 더 재면 확인됩니다') : ' · 다른 날 잰 값이라 확인 필요'}${r.kept ? ' · 근처 교차로들이 잰 때와 똑같이 돌고 있어요' : r.far > 10 ? ' · 근처에 비교할 교차로 기록이 없어 틀릴 수 있어요' : ''}`
     : my.bad[w.id] ? '현장에서 눌러 보니 예측과 달라 숫자를 숨겼어요. 신호를 재면 맞는 기록을 찾아 드려요.'
     : keyOf(w) ? (PLANS.plans[keyOf(w).split(' ')[0]]?.[kind]?.length ? `이 시간대 기록이 부족해요.${soon(w, ms)} 직접 잴 수도 있어요.` : `${KIND[kind]} 기록이 아직 없어요. 직접 잴 수 있어요.`)
     : Object.values(my.taps).some((x) => x.walk === w.id) ? '잰 때와 시간대나 신호 계획이 달라졌어요. 지금 한 번 더 재면 이 시간대에도 숫자가 나와요.' : '서울시 기록이 없는 신호예요. 버튼을 눌러 직접 재 주세요.');

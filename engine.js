@@ -221,11 +221,12 @@
     for (const k in a.sig) { const g = a.sig[k], h = b.sig[k]; if (!h) continue; n++; if (g.length !== h.length || g.some((x, i) => { const d = mod(x[0] - h[i][0], a.cycle); return Math.min(d, a.cycle - d) > 2.5; })) return false; }
     return n > 0;
   }
+  // 이웃은 세 곳까지 보고, 그 시각 기록이 있는 두 곳 이상이 모두 같아야 합니다
   // near = 가까운 순서의 이웃 시간표들. true = 그대로, false = 바뀜, null = 알 수 없음
   function vouch(near, cycle, t0, t) {
-    const refs = []; for (const p of near) { const x = planAt(p, t0); if (x && x.cycle === cycle) refs.push([p, x]); if (refs.length === 2) break; }
+    const refs = []; for (const p of near) { const x = planAt(p, t0); if (x && x.cycle === cycle) refs.push([p, x]); if (refs.length === 3) break; }
     if (refs.length < 2) return null; const dir = Math.sign(t - t0) * STEP; let sure = true;
-    for (let i = 1; dir; i++) { let u = t0 + dir * i, end = false; if (dir > 0 ? u >= t : u <= t) { u = t; end = true; } for (const [p, x] of refs) { const y = planAt(p, u); if (y && !same(x, y)) return false; if (end && !y) sure = null; } if (end) break; }
+    for (let i = 1; dir; i++) { let u = t0 + dir * i, end = false; if (dir > 0 ? u >= t : u <= t) { u = t; end = true; } let yes = 0; for (const [p, x] of refs) { const y = planAt(p, u); if (y && !same(x, y)) return false; if (y) yes++; } if (end) { if (yes < 2) sure = null; break; } }
     return sure;
   }
   // 누른 시각들 → 주기. 한 주기에 초록불이 두 번 켜지는 신호는 간격이 번갈아 나오므로 두 간격을 더합니다
