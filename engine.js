@@ -212,6 +212,22 @@
     if (!p || far > 90) return null;
     return { ...at(p.cycle, p.sig[key], t), cycle: p.cycle, far, days: p.days };
   }
+  // ---------- 5. 이웃 신호로 보증하기 ----------
+  // 가까운 교차로들은 같은 계획표로 움직입니다. 이웃의 주기와 초록 시각이 잰 때와 똑같으면 이 신호도 그대로라고 보고, 하나라도 바뀌었으면 쓰지 않습니다
+  const NEAR = 1800, STEP = 600;
+  const planAt = (plans, t) => (plans || []).find((x) => t >= x.from && t < x.to && x.seen.some((s) => Math.abs(s - t) <= NEAR));
+  function same(a, b) {
+    if (a === b) return true; if (a.cycle !== b.cycle) return false; let n = 0;
+    for (const k in a.sig) { const g = a.sig[k], h = b.sig[k]; if (!h) continue; n++; if (g.length !== h.length || g.some((x, i) => { const d = mod(x[0] - h[i][0], a.cycle); return Math.min(d, a.cycle - d) > 2.5; })) return false; }
+    return n > 0;
+  }
+  // near = 가까운 순서의 이웃 시간표들. true = 그대로, false = 바뀜, null = 알 수 없음
+  function vouch(near, cycle, t0, t) {
+    const refs = []; for (const p of near) { const x = planAt(p, t0); if (x && x.cycle === cycle) refs.push([p, x]); if (refs.length === 2) break; }
+    if (refs.length < 2) return null; const dir = Math.sign(t - t0) * STEP; let sure = true;
+    for (let i = 1; dir; i++) { let u = t0 + dir * i, end = false; if (dir > 0 ? u >= t : u <= t) { u = t; end = true; } for (const [p, x] of refs) { const y = planAt(p, u); if (y && !same(x, y)) return false; if (end && !y) sure = null; } if (end) break; }
+    return sure;
+  }
   // 누른 시각들 → 주기. 한 주기에 초록불이 두 번 켜지는 신호는 간격이 번갈아 나오므로 두 간격을 더합니다
   const sec = (s) => (s + KST) % DAY;
   function learn(taps) {
@@ -231,5 +247,5 @@
     }
     return { cycle, greens, exact, sure: G.length > 2 };
   }
-  root.Signal = { digest, eachRow, fit, at, learn, lookup, mod, DAY };
+  root.Signal = { digest, eachRow, fit, at, learn, lookup, vouch, planAt, mod, DAY };
 })(typeof self !== 'undefined' ? self : globalThis);

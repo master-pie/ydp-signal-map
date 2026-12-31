@@ -23,7 +23,7 @@ def boundary(path):
     return inside
 
 def heading(ring):
-    """횡단보도 도형을 감싸는 가장 작은 직사각형의 긴 쪽 방향(0~179도, 북쪽이 0). 정사각형에 가까우면 알 수 없으므로 None"""
+    """횡단보도 도형을 감싸는 가장 작은 직사각형의 긴 쪽 [방향(0~179도, 북쪽이 0), 길이(m)]. 정사각형에 가까우면 알 수 없으므로 None"""
     best = None
     for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
         L = math.hypot(x2 - x1, y2 - y1)
@@ -36,10 +36,10 @@ def heading(ring):
     _, w, h, ux, uy = best
     if max(w, h) < 1.25 * min(w, h): return None
     if h > w: ux, uy = -uy, ux
-    return round(math.degrees(math.atan2(ux, uy))) % 180
+    return round(math.degrees(math.atan2(ux, uy))) % 180, round(max(w, h))
 
 def shapes(path, want):
-    """관리번호 → 방향. 같은 번호의 도형이 여럿이고 방향이 서로 다르면 뺍니다"""
+    """관리번호 → [방향, 길이]. 같은 번호의 도형이 여럿이고 방향이 서로 다르면 뺍니다. 길이는 도형이 하나일 때만 씁니다"""
     outer = zipfile.ZipFile(path); name = next(n for n in outer.namelist() if n.startswith('A004') and n.endswith('.zip'))
     z = zipfile.ZipFile(io.BytesIO(outer.read(name))); shp, dbf = (z.read(next(n for n in z.namelist() if n.lower().endswith(e))) for e in ('.shp', '.dbf'))
     n, head, size = struct.unpack('<IHH', dbf[4:12]); o, out = 100, {}
@@ -52,7 +52,7 @@ def shapes(path, want):
     good = {}
     for k, v in out.items():
         v = [x for x in v if x is not None]
-        if v and all(min((x - v[0]) % 180, (v[0] - x) % 180) <= 15 for x in v): good[k] = v[0]
+        if v and all(min((x[0] - v[0][0]) % 180, (v[0][0] - x[0]) % 180) <= 15 for x in v): good[k] = [v[0][0], v[0][1] if len(out[k]) == 1 else None]
     return good
 
 def main(gu, cross_csv, walk_csv, shape_zip):
@@ -69,7 +69,7 @@ def main(gu, cross_csv, walk_csv, shape_zip):
         except ValueError: empty += 1; continue  # 원본에 좌표가 빈 행이 있습니다
         if inside(la, lo): rows.setdefault((round(la, 5), round(lo, 5)), r['횡단보도관리번호'])
     dirs = shapes(shape_zip, set(rows.values()))
-    walk = [[la, lo] + ([dirs[k]] if k in dirs else []) for (la, lo), k in rows.items()]
+    walk = [[la, lo] + (dirs[k] if k in dirs else []) for (la, lo), k in rows.items()]
     cross.sort(key=lambda c: int(c[0])); walk.sort()
     out = Path(__file__).parent.parent / 'data' / 'places.json'
     out.write_text(json.dumps({'cross': cross, 'walk': walk}, ensure_ascii=False, separators=(',', ':')), encoding='utf8')

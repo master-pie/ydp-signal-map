@@ -10,6 +10,8 @@
 </head>
 <body>
 <div id="map" aria-label="영등포구 횡단보도 지도"></div>
+<div id="top"><span id="clock"></span><div id="chips" aria-label="장소 바로가기"></div></div>
+<button id="look" class="round" aria-label="교차로 찾기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button>
 <button id="me" class="round" aria-label="내 위치 따라가기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
 <button id="menu" class="round" aria-label="기록과 자료"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <button id="add" hidden>여기에 신호등 추가</button>
@@ -19,7 +21,7 @@
     <div class="lamps" aria-hidden="true">
       <svg class="r" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="2"/><path d="M8.6 8.4h6.8v6h-1.300V20h-4.200v-5.600H8.600z"/></svg>
       <svg class="g" viewBox="0 0 24 24"><circle cx="13" cy="5" r="2"/><path d="M11 7.800l3 .4 1.400 2.800 2.400.9-.6 1.500-3-1.200-.6-1-.7 2.600 2.300 2.400.7 4-1.900.3-.7-3.400-2.500-2.300-1 2.900-2.700 2.800-1.300-1.300 2.300-2.500 1.500-6.100-1.300 1-.5 2.300-1.600-.3.6-3.100z"/></svg></div>
-    <div><h1 id="name">영등포구 신호 지도</h1><div id="num" class="small"></div><div id="state"></div></div>
+    <div><h1 id="name">영등포구 신호 지도</h1><div id="num" class="small"></div><div id="state" aria-live="polite"></div><div id="need"></div></div>
   </div>
   <p id="src"></p>
   <div id="acts" class="row"></div>
@@ -30,14 +32,19 @@
   <p id="warn">예측값입니다. 건널 때는 실제 신호를 확인하세요.</p>
 </section>
 <dialog id="sheet"><button id="close" class="round" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-  <h2>내 기록</h2><p id="sum"></p><ul id="mine"></ul>
+  <h2>내 기록</h2><p id="sum"></p><h3>직접 잰 신호</h3><ul id="mine"></ul><h3>현장에서 비교한 기록</h3><ul id="checks"></ul><h3>저장한 장소</h3><ul id="spots"></ul>
   <div class="row"><button id="out">기록 내보내기</button><label class="file">기록 가져오기<input type="file" id="in" accept=".json"></label></div>
   <p class="soft">기록은 이 기기의 브라우저에만 저장됩니다. 아이폰은 7일 동안 열지 않으면 지워질 수 있으니 홈 화면에 추가해 쓰거나 내보내 두세요.</p>
+  <h2>걷는 빠르기</h2>
+  <div class="row"><label class="pick"><input type="radio" name="pace" value="1">보통 (1초에 1m)</label><label class="pick"><input type="radio" name="pace" value="0.7">천천히 (1초에 0.7m)</label></div>
+  <p class="soft">횡단보도 길이는 서울시 도형에서 잰 값입니다. 건너는 시간은 어림이므로 여유를 두세요.</p>
   <h2>지도 읽는 법</h2>
   <ul class="key"><li><i class="pill go">12</i>실선: 현장에서 확인했거나 직접 잰 신호</li><li><i class="pill stop un">34</i>점선: 서울시 기록으로 추정, 현장 확인 전</li><li><i class="pill no">재기</i>기록이 없어 직접 재야 하는 신호</li><li><i class="pill no">–</i>기록은 있지만 이 시간대 자료가 부족한 신호</li></ul>
   <h2>자료</h2><p id="data"></p>
   <p class="soft">신호 기록과 교차로: 서울특별시 T-Data (CC BY). 횡단보도: 서울 열린데이터광장. 지도: © OpenStreetMap 기여자. 실시간 신호가 아니라 지난 기록의 주기로 계산한 값이며, 신호 운영이 바뀌면 틀릴 수 있습니다.</p>
 </dialog>
+<dialog id="find"><button id="shut" class="round" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h2>교차로 찾기</h2><input id="q" type="search" placeholder="예: 신길삼거리" aria-label="교차로 이름" autocomplete="off"><ul id="hits"></ul></dialog>
+<dialog id="ask"><p id="what"></p><div class="row"><button id="yes">넣기</button><button id="no">넣지 않기</button></div></dialog>
 <script src="vendor/leaflet.js"></script><script src="engine.js"></script><script src="app.js"></script>
 </body>
 </html>

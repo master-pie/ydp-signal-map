@@ -54,7 +54,7 @@ if (!isMainThread) {
   // 둘 다 비슷하게 맞으면 어느 쪽인지 모르므로 연결하지 않습니다
   for (const [i, p] of link) if (pairs.some((q) => q.i === i && q.k !== p.k && q.cost < p.cost + 8)) link.delete(i);
   const hand = JSON.parse(readFileSync(new URL('../data/links.json', import.meta.url))); // 사람이 정한 연결이 먼저입니다
-  const walks = walk.map((w, i) => { const id = w[0].toFixed(5) + ',' + w[1].toFixed(5), k = hand[id] ?? link.get(i)?.k; return [w[0], w[1], w[2] ?? null, ...(k ? [k] : [])]; });
+  const walks = walk.map((w, i) => { const id = w[0].toFixed(5) + ',' + w[1].toFixed(5), k = hand[id] ?? link.get(i)?.k; return [w[0], w[1], w[2] ?? null, k ?? null, w[3] ?? null]; }); // [위도, 경도, 건너는 방향, 신호, 길이(m)]
   writeFileSync(new URL('../data/plans.json', import.meta.url), JSON.stringify({ days: days.map((d) => [d.date, Object.keys(d.sig).length]), plans }));
   writeFileSync(new URL('../data/walks.json', import.meta.url), JSON.stringify({ cross: [...cross.map(([id, name, la, lo]) => [id, name.trim(), la, lo]), ...JSON.parse(readFileSync(new URL('../data/names.json', import.meta.url))).map((x) => ['', ...x])], walks }));
   const full = days.filter((d) => Object.keys(d.sig).length > 100);
