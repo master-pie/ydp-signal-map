@@ -12,6 +12,10 @@
 
 내 기록은 브라우저에만 저장되고 어디로도 보내지 않습니다.
 
+## 시간표
+
+시간표는 평일, 토요일, 일요일·공휴일로 나눕니다. 토요일과 일요일의 시간표가 다른 교차로가 많아 섞지 않습니다. 공휴일이 일요일과 같다는 것은 가정입니다.
+
 ## 이웃 신호로 보증하기
 
 기록이 없는 신호는 직접 재야 하지만, 시간대에 따라 신호 계획이 바뀌어 잰 값을 오래 쓸 수 없습니다. 이 지도는 800m 안의 교차로 두 곳이 증인 역할을 합니다. 두 곳의 주기와 초록 시각이 잰 때와 똑같으면 잰 값을 앞뒤 4시간까지 쓰고, 하나라도 바뀌었으면 숫자를 숨깁니다. 비교할 곳이 없으면 앞뒤 1시간만 점선으로 보여 줍니다.
@@ -29,8 +33,6 @@
 
 서울시 횡단보도 도형에서 잰 길이를 걷는 빠르기(1초에 1m 또는 0.7m)로 나눕니다. 남은 초록이 더 짧으면 알려 줍니다.
 
-시간표는 평일, 토요일, 일요일·공휴일로 나눕니다. 토요일과 일요일의 시간표가 다른 교차로가 많아 섞지 않습니다. 공휴일이 일요일과 같다는 것은 가정입니다.
-
 ## 자료 갱신
 
 1. T-Data 10382번 ZIP을 `자료줄이기.html`로 줄입니다.
@@ -45,7 +47,7 @@
 - 신호 기록: 서울특별시 T-Data [10382](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10382), CC BY
 - 교차로 이름과 위치: 서울특별시 T-Data [10144](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10144), CC BY
 - 횡단보도 위치: 서울 열린데이터광장 [OA-22906](https://data.seoul.go.kr/dataList/OA-22906/F/1/datasetView.do), 이용허락범위 제한 없음
-- 횡단보도 방향: 서울 열린데이터광장 [OA-15554](https://data.seoul.go.kr/dataList/OA-15554/F/1/datasetView.do), 이용허락범위 제한 없음. 도형의 긴 쪽 방향을 계산했습니다.
+- 횡단보도 방향과 길이: 서울 열린데이터광장 [OA-15554](https://data.seoul.go.kr/dataList/OA-15554/F/1/datasetView.do), 이용허락범위 제한 없음. 도형의 긴 쪽 방향과 길이를 계산했습니다.
 - 영등포구 안의 자료를 고를 때만 쓴 구 경계: [seoul-maps](https://github.com/southkorea/seoul-maps)
 - 배경 지도: © OpenStreetMap 기여자. 지도 라이브러리: Leaflet(BSD-2-Clause, `vendor/leaflet-LICENSE`)
 
