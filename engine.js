@@ -186,6 +186,8 @@
         const ev = groups.map((x) => { const v = x.v.sort((a, b) => a - b); return { on: x.on, at: mod(x.p + v[v.length >> 1], C), n: v.length }; })
           .filter((x) => { const b = color[Math.floor(mod(x.at - 3, C))], a = color[Math.floor(mod(x.at + 3, C))]; return (b === null || b !== x.on) && (a === null || a === x.on); })
           .sort((a, b) => a.at - b.at);
+        // 어쩌다 튄 시각이 끼면 같은 색으로 바뀌는 시각이 잇달아 나옵니다. 기록이 많은 쪽만 남깁니다(맞는지는 아래에서 다시 확인)
+        for (let i = 0; ev.length > 1 && i < ev.length;) { const j = (i + 1) % ev.length; if (ev[i].on === ev[j].on) { ev.splice(ev[i].n < ev[j].n ? i : j, 1); i = 0; } else i++; }
         if (!ev.length || ev.length % 2 || ev.some((x, i) => x.on === ev[(i + 1) % ev.length].on)) return null;
         const greens = ev.map((x, i) => (x.on ? [+x.at.toFixed(1), +mod(ev[(i + 1) % ev.length].at - x.at, C).toFixed(1)] : null)).filter(Boolean);
         // 만든 시간표가 본 색과 맞는지, 주기를 거의 다 봤는지 확인
