@@ -35,8 +35,8 @@
 
 ## 자료 갱신
 
-1. T-Data 10382번 ZIP을 `자료줄이기.html`로 줄입니다.
-2. `node tools/build.mjs 줄인파일.json.gz ...`를 실행하면 시간표와 연결이 다시 만들어집니다.
+1. T-Data 10382번 ZIP을 `자료줄이기.html`로 줄여 `data/days/`에 넣습니다. 영등포구 신호만 남긴 하루치 기록이라 1MB가 안 됩니다.
+2. `node tools/build.mjs data/days/*.json.gz`를 실행하면 시간표와 연결이 다시 만들어집니다.
 
 컴퓨터에서 보기: `python3 -m http.server 8123` 실행 후 `http://localhost:8123`
 
